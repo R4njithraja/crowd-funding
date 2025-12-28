@@ -1,0 +1,38 @@
+// Mirroring your Prisma Schema
+
+export type Role = 'CITIZEN' | 'CREATOR' | 'VERIFIER' | 'ADMIN';
+
+export type CampaignStatus = 
+  | 'DRAFT' 
+  | 'SUBMITTED' 
+  | 'PENDING_REVIEW' 
+  | 'APPROVED' 
+  | 'LIVE' 
+  | 'REJECTED' 
+  | 'FUNDED' 
+  | 'ARCHIVED';
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: Role;
+  district: string;
+}
+
+export interface Campaign {
+  id: string;
+  title: string;
+  userId: string;
+  story: string;
+  category: string;
+  district: string;
+  // Note: BigInt is usually handled as number/string in frontend
+  goalPaise: number; 
+  raisedPaise: number;
+  status: CampaignStatus;
+  riskScore: number;
+  deadline: string | null;
+  createdAt: string;
+  mediaCount: number; // Derived field for UI
+}

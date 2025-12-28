@@ -1,0 +1,215 @@
+import React, { useState, useMemo } from 'react';
+import { 
+  Search, TrendingUp, AlertTriangle, Users, 
+  DollarSign, MapPin, MoreHorizontal, CheckCircle 
+} from 'lucide-react';
+import { Sidebar } from '../components/Sidebar';
+import { StatusBadge, ProgressBar, formatCurrency } from '../components/UIComponents';
+import { MOCK_CAMPAIGNS, MOCK_USERS } from '../data/mockData';
+
+export default function Dashboard() {
+  const [activeTab, setActiveTab] = useState('campaigns');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+
+  // Stats Calculation
+  const stats = useMemo(() => {
+    const totalRaised = MOCK_CAMPAIGNS.reduce((acc, curr) => acc + Number(curr.raisedPaise), 0);
+    const activeCampaigns = MOCK_CAMPAIGNS.filter(c => c.status === 'LIVE').length;
+    const pendingReviews = MOCK_CAMPAIGNS.filter(c => c.status === 'PENDING_REVIEW').length;
+    const totalUsers = MOCK_USERS.length;
+    
+    return { totalRaised, activeCampaigns, pendingReviews, totalUsers };
+  }, []);
+
+  // Filter Campaigns
+  const filteredCampaigns = MOCK_CAMPAIGNS.filter(campaign => {
+    const matchesSearch = campaign.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                          campaign.district.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStatus = statusFilter === 'ALL' || campaign.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  return (
+    <div className="min-h-screen bg-gray-50 flex font-sans text-slate-800">
+      
+      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
+
+      {/* Main Content */}
+      <main className="flex-1 md:ml-64 p-8 overflow-y-auto h-screen">
+        
+        {/* Header */}
+        <header className="flex justify-between items-center mb-8">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">
+              {activeTab === 'dashboard' ? 'Overview' : 
+               activeTab === 'campaigns' ? 'Campaign Management' : 'User Management'}
+            </h1>
+            <p className="text-sm text-gray-500 mt-1">Manage your platform's civic engagement</p>
+          </div>
+          <div className="flex items-center gap-3">
+             <button className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors shadow-sm">
+               + New Campaign
+             </button>
+          </div>
+        </header>
+
+        {/* Stats Cards (Dashboard View) */}
+        {activeTab === 'dashboard' && (
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            {/* Card 1 */}
+            <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-2 bg-green-50 rounded-lg">
+                  <DollarSign className="w-6 h-6 text-green-600" />
+                </div>
+                <span className="text-xs font-medium text-green-600 bg-green-50 px-2 py-1 rounded">+12%</span>
+              </div>
+              <p className="text-sm text-gray-500 font-medium">Total Raised</p>
+              <h3 className="text-2xl font-bold text-gray-900">{formatCurrency(stats.totalRaised)}</h3>
+            </div>
+            
+            {/* Card 2 */}
+            <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-2 bg-blue-50 rounded-lg">
+                  <TrendingUp className="w-6 h-6 text-blue-600" />
+                </div>
+              </div>
+              <p className="text-sm text-gray-500 font-medium">Active Campaigns</p>
+              <h3 className="text-2xl font-bold text-gray-900">{stats.activeCampaigns}</h3>
+            </div>
+
+            {/* Card 3 */}
+            <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-2 bg-yellow-50 rounded-lg">
+                  <AlertTriangle className="w-6 h-6 text-yellow-600" />
+                </div>
+                <span className="text-xs font-medium text-yellow-600 bg-yellow-50 px-2 py-1 rounded">Action Req</span>
+              </div>
+              <p className="text-sm text-gray-500 font-medium">Pending Review</p>
+              <h3 className="text-2xl font-bold text-gray-900">{stats.pendingReviews}</h3>
+            </div>
+
+            {/* Card 4 */}
+            <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-2 bg-purple-50 rounded-lg">
+                  <Users className="w-6 h-6 text-purple-600" />
+                </div>
+              </div>
+              <p className="text-sm text-gray-500 font-medium">Total Users</p>
+              <h3 className="text-2xl font-bold text-gray-900">{stats.totalUsers}</h3>
+            </div>
+          </div>
+        )}
+
+        {/* Campaign List View */}
+        {(activeTab === 'campaigns' || activeTab === 'dashboard') && (
+          <div className="bg-white border border-gray-200 rounded-xl shadow-sm">
+            
+            {/* Toolbar */}
+            <div className="p-5 border-b border-gray-200 flex flex-col sm:flex-row gap-4 justify-between items-center">
+              <h3 className="font-bold text-lg text-gray-800 flex items-center gap-2">
+                 Latest Campaigns
+                 <span className="text-xs font-normal bg-gray-100 text-gray-500 px-2 py-1 rounded-full">{filteredCampaigns.length}</span>
+              </h3>
+              <div className="flex gap-3 w-full sm:w-auto">
+                <div className="relative flex-1 sm:flex-none">
+                  <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                  <input 
+                    type="text" 
+                    placeholder="Search district or title..." 
+                    className="pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none w-full sm:w-64"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                </div>
+                <select 
+                  className="px-3 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 text-gray-600"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                >
+                  <option value="ALL">All Status</option>
+                  <option value="LIVE">Live</option>
+                  <option value="PENDING_REVIEW">Pending Review</option>
+                  <option value="FUNDED">Funded</option>
+                  <option value="DRAFT">Draft</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Table */}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-gray-50 border-b border-gray-200 text-xs uppercase text-gray-500 font-semibold tracking-wider">
+                    <th className="px-6 py-4">Campaign Info</th>
+                    <th className="px-6 py-4">Status</th>
+                    <th className="px-6 py-4">Progress</th>
+                    <th className="px-6 py-4">Risk Score</th>
+                    <th className="px-6 py-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {filteredCampaigns.map((campaign) => (
+                    <tr key={campaign.id} className="hover:bg-gray-50 transition-colors group">
+                      <td className="px-6 py-4">
+                        <div className="flex flex-col">
+                          <span className="font-semibold text-gray-900 text-sm">{campaign.title}</span>
+                          <div className="flex items-center gap-2 mt-1 text-xs text-gray-500">
+                             <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {campaign.district}</span>
+                             <span>•</span>
+                             <span>{campaign.category}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <StatusBadge status={campaign.status} />
+                      </td>
+                      <td className="px-6 py-4 min-w-[200px]">
+                        <div className="flex justify-between text-xs mb-1">
+                          <span className="font-medium text-gray-700">{formatCurrency(campaign.raisedPaise)}</span>
+                          <span className="text-gray-500">of {formatCurrency(campaign.goalPaise)}</span>
+                        </div>
+                        <ProgressBar current={Number(campaign.raisedPaise)} total={Number(campaign.goalPaise)} />
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-2">
+                          {campaign.riskScore > 0.3 ? (
+                            <AlertTriangle className="w-4 h-4 text-red-500" />
+                          ) : (
+                            <CheckCircle className="w-4 h-4 text-green-500" />
+                          )}
+                          <span className={`text-sm font-medium ${campaign.riskScore > 0.3 ? 'text-red-600' : 'text-green-600'}`}>
+                            {campaign.riskScore.toFixed(2)}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <button className="p-2 hover:bg-gray-200 rounded-full text-gray-400 hover:text-gray-600 transition-colors">
+                          <MoreHorizontal className="w-5 h-5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'users' && (
+           <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-12 text-center">
+              <div className="bg-gray-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Users className="w-8 h-8 text-gray-400" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900">User Management</h3>
+              <p className="text-gray-500 max-w-sm mx-auto mt-2">User management module placeholder.</p>
+           </div>
+        )}
+      </main>
+    </div>
+  );
+}

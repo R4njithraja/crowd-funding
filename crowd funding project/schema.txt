@@ -1,0 +1,102 @@
+// This is the completed schema file for your backend reference
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String     @id @default(uuid())
+  email         String     @unique
+  phoneHash     String?
+  emailVerified Boolean    @default(false)
+  phoneVerified Boolean    @default(false)
+  passwordHash  String?
+  role          Role       @default(CITIZEN)
+  locale        String     @default("en")
+  createdAt     DateTime   @default(now())
+  campaigns     Campaign[]
+  donations     Donation[]
+  verifications Verification[]
+}
+
+enum Role { 
+  CITIZEN 
+  CREATOR 
+  VERIFIER 
+  ADMIN 
+}
+
+enum CampaignStatus { 
+  DRAFT 
+  SUBMITTED 
+  PENDING_REVIEW 
+  APPROVED 
+  LIVE 
+  REJECTED 
+  FUNDED 
+  ARCHIVED 
+}
+
+model Campaign {
+  id          String         @id @default(uuid())
+  userId      String
+  user        User           @relation(fields: [userId], references: [id])
+  title       String
+  story       String
+  category    String
+  district    String
+  goalPaise   BigInt
+  raisedPaise BigInt         @default(0)
+  status      CampaignStatus @default(DRAFT)
+  riskScore   Float?         @default(0)
+  deadline    DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  media       MediaAsset[]
+  donations   Donation[]
+  verifications Verification[]
+}
+
+model MediaAsset {
+  id         String    @id @default(uuid())
+  campaignId String
+  campaign   Campaign  @relation(fields: [campaignId], references: [id])
+  type       MediaType
+  url        String
+  createdAt  DateTime  @default(now())
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  DOCUMENT
+}
+
+// Added missing models implied by User/Campaign relations
+
+model Donation {
+  id         String   @id @default(uuid())
+  amountPaise BigInt
+  userId     String
+  campaignId String
+  user       User     @relation(fields: [userId], references: [id])
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+  status     String   @default("SUCCESS")
+  createdAt  DateTime @default(now())
+}
+
+model Verification {
+  id         String   @id @default(uuid())
+  verifierId String
+  campaignId String
+  verifier   User     @relation(fields: [verifierId], references: [id])
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+  approved   Boolean
+  notes      String?
+  createdAt  DateTime @default(now())
+}
